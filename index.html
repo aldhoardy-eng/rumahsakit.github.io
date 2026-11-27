@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Sistem Triase IGD</title>
+<style>
+:root{
+  --navy:#10263f;
+  --blue:#1768ac;
+  --bg:#f4f7fb;
+  --muted:#64748b;
+  --line:#e2e8f0;
+  --white:#ffffff;
+  --red:#dc2626;
+  --amber:#d97706;
+  --green:#16a34a;
+  --dark:#334155;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,'Segoe UI',Arial,sans-serif;background:var(--bg);color:#0f172a}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:10px 14px;font-weight:700;transition:.15s}
+button:hover{filter:brightness(.95);transform:translateY(-1px)}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+
+/* Navigasi Atas / Mode Switcher */
+.topbar-nav{
+  background:var(--navy);
+  color:#fff;
+  padding:14px 28px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:16px;
+  flex-wrap:wrap;
+  box-shadow:0 2px 10px rgba(16,38,63,.15);
+}
+.brand-area{display:flex;align-items:center;gap:12px}
+.brand-badge{
+  background:#1d7cc7;
+  width:40px;height:40px;border-radius:10px;
+  display:grid;place-items:center;font-size:20px;font-weight:800;
+}
+.brand-area h1{margin:0;font-size:18px;font-weight:800}
+.brand-area small{display:block;color:#9bb6cc;font-size:12px}
+.nav-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.clock-pill{
+  background:#18375a;border:1px solid #2b4f78;
+  padding:7px 13px;border-radius:9px;font-size:12px;color:#dbeafe;
+}
+.btn-portal{background:#1768ac;color:#fff}
+.btn-admin-open{background:#f59e0b;color:#111827}
+.btn-logout{background:#dc2626;color:#fff}
+
+/* Container */
+.container{max-width:1360px;margin:24px auto;padding:0 22px}
+
+/* Cards & Stats */
+.card{
+  background:#fff;border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 3px 14px rgba(15,23,42,.03);padding:22px;margin-bottom:20px;
+}
+.page-header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.page-header h2{margin:0;font-size:24px;color:#0f172a}
+.page-header p{margin:5px 0 0;color:var(--muted);font-size:13px}
+
+.stats-5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px}
+.stats-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat-box{
+  background:#fff;border:1px solid var(--line);border-radius:12px;
+  padding:16px 18px;box-shadow:0 2px 8px rgba(15,23,42,.025);
+}
+.stat-box .stat-title{font-size:13px;font-weight:700;color:#334155;margin-bottom:8px}
+.stat-box .stat-val{font-size:28px;font-weight:800;color:#0f172a}
+.stat-box .stat-sub{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* Grid User Portal */
+.portal-grid{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start}
+.form-group{margin-bottom:13px}
+.form-group label{display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px}
+.form-group input,.form-group select{
+  width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;
+  background:#f8fafc;outline:none;font-size:14px;
+}
+.form-group input:focus,.form-group select:focus{
+  border-color:#2563eb;background:#fff;box-shadow:0 0 0 3px #dbeafe;
+}
+.btn-submit{background:#1768ac;color:#fff;width:100%;padding:12px;font-size:14px}
+
+/* Toolbar & Filters */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input{
+  flex:1;min-width:220px;padding:10px 13px;border:1px solid #cbd5e1;
+  border-radius:8px;background:#fff;
+}
+.toolbar select{
+  padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;min-width:165px;
+}
+
+/* Table */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid #eef2f6;vertical-align:middle}
+th{background:#f8fafc;font-weight:700;color:#334155;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafcff}
+
+/* Badges */
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+  border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;
+}
+.badge-red{background:#dc2626;color:#fff}
+.badge-yellow{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+.badge-green{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.badge-black{background:#1e293b;color:#fff}
+
+.status-pill{
+  display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;
+  background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;
+}
+.status-pill.processing{background:#fef3c7;color:#b45309;border-color:#fde68a}
+.status-pill.done{background:#dcfce7;color:#15803d;border-color:#bbf7d0}
+.status-pill.special{background:#e2e8f0;color:#334155}
+
+/* Action Buttons inside Admin Table & Bottom Bar */
+.aksi-group{display:flex;gap:6px;flex-wrap:wrap}
+.btn-mulai{background:#d97706;color:#fff;padding:6px 11px;font-size:12px}
+.btn-selesai{background:#16a34a;color:#fff;padding:6px 11px;font-size:12px}
+.btn-hapus{background:#dc2626;color:#fff;padding:6px 11px;font-size:12px}
+
+.admin-bottom-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn-next-prio{background:#16a34a;color:#fff}
+.btn-export{background:#334155;color:#fff}
+.btn-print{background:#475569;color:#fff}
+.btn-clear-all{background:#dc2626;color:#fff}
+
+/* Security Settings Accordion/Bar in Admin */
+.security-bar{
+  margin-top:16px;padding:14px;border-radius:10px;background:#f8fafc;
+  border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.security-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.security-form input{padding:8px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px}
+
+/* Modal Login Admin */
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(15,23,42,.58);
+  display:none;align-items:center;justify-content:center;padding:16px;z-index:50;
+}
+.modal-backdrop.open{display:flex}
+.modal-card{
+  background:#fff;border-radius:16px;max-width:400px;width:100%;
+  padding:24px;box-shadow:0 20px 45px rgba(15,23,42,.25);border:1px solid var(--line);
+}
+.modal-card h3{margin:0 0 6px;font-size:20px}
+.modal-card p{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.5}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+
+.disclaimer{
+  background:#fffbeb;border:1px solid #fde68a;color:#92400e;
+  padding:12px 14px;border-radius:10px;font-size:12px;line-height:1.5;margin-top:14px;
+}
+.toast{
+  position:fixed;bottom:22px;right:22px;background:#0f172a;color:#fff;
+  padding:12px 18px;border-radius:10px;font-size:13px;display:none;z-index:60;
+  box-shadow:0 10px 25px rgba(0,0,0,.2);
+}
+
+@media(max-width:1024px){
+  .stats-5{grid-template-columns:repeat(2,1fr)}
+  .stats-4{grid-template-columns:repeat(2,1fr)}
+  .portal-grid{grid-template-columns:1fr}
+}
+@media print{
+  .topbar-nav,.toolbar,.admin-bottom-actions,.security-bar,.aksi-col,.btn-logout{display:none!important}
+  body{background:#fff}
+  .card{box-shadow:none;border:1px solid #ccc}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar-nav">
+  <div class="brand-area">
+    <div class="brand-badge">✚</div>
+    <div>
+      <h1>Simulasi Sistem Triase IGD</h1>
+      <small>Priority Queue &amp; OOP Simulation • Kelompok 7</small>
+    </div>
+  </div>
+  <div class="nav-actions">
+    <div class="clock-pill" id="liveClock">Memuat waktu...</div>
+    <button type="button" class="btn-portal" id="btnViewUser">🏥 Portal Pendaftaran &amp; Antrean</button>
+    <button type="button" class="btn-admin-open" id="btnViewAdmin">🔐 Portal Admin</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ==================== VIEW 1: PORTAL USER / PENDAFTARAN ==================== -->
+  <div id="userPortalView">
+    <div class="page-header">
+      <div>
+        <h2>Portal Pendaftaran &amp; Pantau Antrean IGD</h2>
+        <p>Pendaftaran pasien baru dan pemantauan urutan prioritas triase secara real-time (simulasi).</p>
+      </div>
+    </div>
+
+    <div class="stats-4">
+      <div class="stat-box">
+        <div class="stat-title">Total Pasien</div>
+        <div class="stat-val" id="uTotal">0</div>
+        <div class="stat-sub">Terdaftar hari ini</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Menunggu</div>
+        <div class="stat-val" id="uWaiting">0</div>
+        <div class="stat-sub">Dalam antrean prioritas</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Diproses / Selesai</div>
+        <div class="stat-val" id="uActiveDone">0</div>
+        <div class="stat-sub">Sedang &amp; selesai ditangani</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Kategori Black</div>
+        <div class="stat-val" id="uBlack">0</div>
+        <div class="stat-sub">Catatan khusus (non-antrean)</div>
+      </div>
+    </div>
+
+    <div class="portal-grid">
+      <div class="card">
+        <h3 style="margin:0 0 4px">Registrasi Pasien Baru</h3>
+        <p style="margin:0 0 14px;color:var(--muted);font-size:12px">Data otomatis diurutkan berdasarkan prioritas triase &amp; waktu datang.</p>
+
+        <form id="registerForm">
+          <div class="form-group">
+            <label for="pName">Nama Lengkap Pasien</label>
+            <input id="pName" placeholder="Contoh: TERISNO" required maxlength="60">
+          </div>
+          <div class="form-group">
+            <label for="pAge">Umur (Tahun)</label>
+            <input id="pAge" type="number" min="0" max="130" placeholder="Contoh: 20" required>
+          </div>
+          <div class="form-group">
+            <label for="pComplaint">Keluhan Utama (Simulasi)</label>
+            <input id="pComplaint" placeholder="Contoh: PATAH TULANG" required maxlength="100">
+          </div>
+          <div class="form-group">
+            <label for="pCategory">Kategori Triase</label>
+            <select id="pCategory" required>
+              <option value="">-- Pilih Kategori Triase --</option>
+              <option value="Red">🔴 Red — Prioritas 1 (Gawat Darurat)</option>
+              <option value="Yellow">🟡 Yellow — Prioritas 2 (Darurat)</option>
+              <option value="Green">🟢 Green — Prioritas 3 (Tidak Darurat)</option>
+              <option value="Black">⚫ Black — Kategori Khusus</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-submit">+ Daftarkan ke Antrean IGD</button>
+        </form>
+
+        <div class="disclaimer">
+          <strong>⚠️ Catatan Akademik:</strong> Website ini adalah simulasi pembelajaran Struktur Data (Priority Queue). Bukan alat diagnosis atau keputusan medis nyata.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="page-header" style="margin-bottom:12px">
+          <div>
+            <h3 style="margin:0;font-size:18px">Antrean Prioritas Saat Ini</h3>
+            <p style="margin:3px 0 0;font-size:12px;color:var(--muted)">Urutan pelayanan: Red (1) → Yellow (2) → Green (3), lalu waktu kedatangan.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input id="userSearch" placeholder="Cari nama atau ID pasien...">
+          <select id="userCatFilter">
+            <option value="ALL">Semua Kategori</option>
+            <option value="Red">Red</option>
+            <option value="Yellow">Yellow</option>
+            <option value="Green">Green</option>
+            <option value="Black">Black</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No. Panggil</th>
+                <th>ID</th>
+                <th>Nama</th>
+                <th>Umur</th>
+                <th>Keluhan</th>
+                <th>Kategori</th>
+                <th>Status</th>
+                <th>Waktu</th>
+              </tr>
+            </thead>
+            <tbody id="userTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 2: DASHBOARD ADMINISTRATOR ==================== -->
+  <div id="adminDashboardView" style="display:none">
+    <div class="card" style="margin-bottom:18px">
+      <div class="page-header" style="margin-bottom:0">
+        <div>
+          <h2>Dashboard Administrator</h2>
+          <p>Pengelolaan data dan antrean pasien.</p>
+        </div>
+        <button type="button" class="btn-logout" id="btnAdminLogout">Logout</button>
+      </div>
+    </div>
+
+    <div class="stats-5">
+      <div class="stat-box">
+        <div class="stat-title">Total Pasien</div>
+        <div class="stat-val" id="aTotal">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Menunggu</div>
+        <div class="stat-val" id="aWaiting">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Diproses</div>
+        <div class="stat-val" id="aProcessing">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Selesai</div>
+        <div class="stat-val" id="aDone">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Kategori Black</div>
+        <div class="stat-val" id="aBlack">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 14px;font-size:19px">Daftar Antrean Pasien</h3>
+
+      <div class="toolbar">
+        <input id="adminSearch" placeholder="Cari nama atau ID pasien...">
+        <select id="adminCatFilter">
+          <option value="ALL">Semua Kategori</option>
+          <option value="Red">Red</option>
+          <option value="Yellow">Yellow</option>
+          <option value="Green">Green</option>
+          <option value="Black">Black</option>
+        </select>
+        <select id="adminStatusFilter">
+          <option value="ALL">Semua Status</option>
+          <option value="Menunggu">Menunggu</option>
+          <option value="Diproses">Diproses</option>
+          <option value="Selesai">Selesai</option>
+          <option value="Kategori Khusus">Kategori Khusus</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nama</th>
+              <th>Umur</th>
+              <th>Keluhan</th>
+              <th>Kategori</th>
+              <th>Status</th>
+              <th>Waktu</th>
+              <th class="aksi-col">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="admin-bottom-actions">
+        <button type="button" class="btn-next-prio" id="btnCallNext">Panggil Prioritas Berikutnya</button>
+        <button type="button" class="btn-export" id="btnExportCsv">Export CSV</button>
+        <button type="button" class="btn-print" id="btnPrint">Cetak</button>
+        <button type="button" class="btn-clear-all" id="btnDeleteAll">Hapus Semua Data</button>
+      </div>
+
+      <div class="security-bar">
+        <div>
+          <strong style="font-size:13px">🔑 Pengaturan Kata Sandi Admin</strong>
+          <div style="font-size:12px;color:var(--muted)">Ubah kata sandi akses Dashboard Administrator (tersimpan di browser).</div>
+        </div>
+        <form class="security-form" id="changePassForm">
+          <input type="password" id="newPassInput" placeholder="Kata sandi baru (min. 4 karakter)" minlength="4" required>
+          <button type="submit" style="background:#1768ac;color:#fff">Simpan Sandi</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ==================== MODAL LOGIN ADMIN ==================== -->
+<div class="modal-backdrop" id="adminLoginModal" role="dialog" aria-modal="true" aria-labelledby="modalLoginTitle">
+  <div class="modal-card">
+    <h3 id="modalLoginTitle">🔐 Login Portal Administrator</h3>
+    <p>Masukkan kata sandi admin untuk membuka Dashboard Administrator dan mengelola antrean pasien.<br><strong>Sandi default simulasi:</strong> <code>admin123</code></p>
+    <form id="loginForm">
+      <div class="form-group" style="margin-bottom:0">
+        <label for="loginPassInput">Kata Sandi Admin</label>
+        <input type="password" id="loginPassInput" placeholder="Masukkan kata sandi..." required autocomplete="current-password">
+      </div>
+      <div class="modal-footer">
+        <button type="button" style="background:#e2e8f0;color:#1e293b" id="btnCancelLogin">Batal</button>
+        <button type="submit" style="background:#1768ac;color:#fff">Masuk Dashboard</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'triase_igd_portal_admin_v1';
+const DEFAULT_PASS = 'admin123';
+const PRIORITY_RANK = { Red: 1, Yellow: 2, Green: 3, Black: 99 };
+
+let state = loadState();
+let isAdminAuthenticated = false;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      return {
+        patients: Array.isArray(data.patients) ? data.patients : [],
+        seq: Number(data.seq) || 0,
+        adminPass: (typeof data.adminPass === 'string' && data.adminPass.length >= 4)
+          ? data.adminPass
+          : DEFAULT_PASS
+      };
+    }
+  } catch (_) {}
+  return { patients: [], seq: 0, adminPass: DEFAULT_PASS };
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (_) {}
+}
+
+function formatDateTimeNow() {
+  const d = new Date();
+  const datePart = d.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const timePart = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return `${datePart}, ${timePart}`;
+}
+
+function updateLiveClock() {
+  document.getElementById('liveClock').textContent = formatDateTimeNow();
+}
+setInterval(updateLiveClock, 1000);
+updateLiveClock();
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => { el.style.display = 'none'; }, 2800);
+}
+
+function esc(str) {
+  return String(str).replace(/[&<>'"]/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+  }[c]));
+}
+
+function generatePatientId() {
+  state.seq += 1;
+  const rnd = Math.floor(100 + Math.random() * 900);
+  return 'IGD-' + String(state.seq).padStart(3, '0') + String(rnd);
+}
+
+function getWaitingQueueSorted() {
+  return state.patients
+    .filter(p => p.status === 'Menunggu' && p.category !== 'Black')
+    .sort((a, b) => (PRIORITY_RANK[a.category] - PRIORITY_RANK[b.category]) || (a.arrival - b.arrival));
+}
+
+function getAllSortedForDisplay() {
+  const statusWeight = { 'Diproses': 1, 'Menunggu': 2, 'Kategori Khusus': 3, 'Selesai': 4 };
+  return state.patients.slice().sort((a, b) => {
+    const sw = (statusWeight[a.status] || 9) - (statusWeight[b.status] || 9);
+    if (sw !== 0) return sw;
+    const pr = (PRIORITY_RANK[a.category] || 99) - (PRIORITY_RANK[b.category] || 99);
+    if (pr !== 0) return pr;
+    return a.arrival - b.arrival;
+  });
+}
+
+function renderBadge(cat) {
+  const cls =
+    cat === 'Red' ? 'badge-red' :
+    cat === 'Yellow' ? 'badge-yellow' :
+    cat === 'Green' ? 'badge-green' : 'badge-black';
+  return `<span class="badge ${cls}">${esc(cat)}</span>`;
+}
+
+function renderStatus(status) {
+  const cls =
+    status === 'Diproses' ? 'processing' :
+    status === 'Selesai' ? 'done' :
+    status === 'Kategori Khusus' ? 'special' : '';
+  return `<span class="status-pill ${cls}">${esc(status)}</span>`;
+}
+
+function renderAll() {
+  const total = state.patients.length;
+  const waitingList = getWaitingQueueSorted();
+  const waitingCount = waitingList.length;
+  const processingCount = state.patients.filter(p => p.status === 'Diproses').length;
+  const doneCount = state.patients.filter(p => p.status === 'Selesai').length;
+  const blackCount = state.patients.filter(p => p.category === 'Black').length;
+
+  // Update User Stats
+  document.getElementById('uTotal').textContent = total;
+  document.getElementById('uWaiting').textContent = waitingCount;
+  document.getElementById('uActiveDone').textContent = processingCount + doneCount;
+  document.getElementById('uBlack').textContent = blackCount;
+
+  // Update Admin Stats
+  document.getElementById('aTotal').textContent = total;
+  document.getElementById('aWaiting').textContent = waitingCount;
+  document.getElementById('aProcessing').textContent = processingCount;
+  document.getElementById('aDone').textContent = doneCount;
+  document.getElementById('aBlack').textContent = blackCount;
+
+  // Render User Portal Table
+  const uSearch = document.getElementById('userSearch').value.trim().toLowerCase();
+  const uCat = document.getElementById('userCatFilter').value;
+  let uRows = getAllSortedForDisplay().filter(p => {
+    const matchText = !uSearch || p.name.toLowerCase().includes(uSearch) || p.id.toLowerCase().includes(uSearch);
+    const matchCat = uCat === 'ALL' || p.category === uCat;
+    return matchText && matchCat;
+  });
+
+  const userTbody = document.getElementById('userTableBody');
+  if (!uRows.length) {
+    userTbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px">Belum ada data pasien dalam antrean.</td></tr>';
+  } else {
+    userTbody.innerHTML = uRows.map(p => {
+      const qPos = waitingList.findIndex(w => w.id === p.id);
+      const noPanggil =
+        p.status === 'Menunggu' && qPos >= 0 ? `#${qPos + 1}` :
+        p.status === 'Diproses' ? 'Sedang Dilayani' :
+        p.status === 'Selesai' ? '✓' : '—';
+      return `
+        <tr>
+          <td><strong>${noPanggil}</strong></td>
+          <td>${esc(p.id)}</td>
+          <td><strong>${esc(p.name)}</strong></td>
+          <td>${esc(p.age)}</td>
+          <td>${esc(p.complaint)}</td>
+          <td>${renderBadge(p.category)}</td>
+          <td>${renderStatus(p.status)}</td>
+          <td>${esc(p.time)}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // Render Admin Table
+  const aSearch = document.getElementById('adminSearch').value.trim().toLowerCase();
+  const aCat = document.getElementById('adminCatFilter').value;
+  const aStatus = document.getElementById('adminStatusFilter').value;
+
+  let aRows = getAllSortedForDisplay().filter(p => {
+    const matchText = !aSearch || p.name.toLowerCase().includes(aSearch) || p.id.toLowerCase().includes(aSearch);
+    const matchCat = aCat === 'ALL' || p.category === aCat;
+    const matchStatus = aStatus === 'ALL' || p.status === aStatus;
+    return matchText && matchCat && matchStatus;
+  });
+
+  const adminTbody = document.getElementById('adminTableBody');
+  if (!aRows.length) {
+    adminTbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px">Tidak ada data pasien yang sesuai filter.</td></tr>';
+  } else {
+    adminTbody.innerHTML = aRows.map(p => {
+      let actionBtns = '';
+      if (p.status === 'Menunggu') {
+        actionBtns += `<button type="button" class="btn-mulai" onclick="startPatient('${p.id}')">Mulai</button>`;
+      } else if (p.status === 'Diproses') {
+        actionBtns += `<button type="button" class="btn-selesai" onclick="finishPatient('${p.id}')">Selesai</button>`;
+      }
+      actionBtns += `<button type="button" class="btn-hapus" onclick="removePatient('${p.id}')">Hapus</button>`;
+
+      return `
+        <tr>
+          <td>${esc(p.id)}</td>
+          <td><strong>${esc(p.name)}</strong></td>
+          <td>${esc(p.age)}</td>
+          <td>${esc(p.complaint)}</td>
+          <td>${renderBadge(p.category)}</td>
+          <td>${renderStatus(p.status)}</td>
+          <td>${esc(p.time)}</td>
+          <td class="aksi-col"><div class="aksi-group">${actionBtns}</div></td>
+        </tr>
+      `;
+    }).join('');
+  }
+}
+
+/* ==================== AKSI REGISTRASI (PORTAL USER) ==================== */
+document.getElementById('registerForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('pName').value.trim().toUpperCase();
+  const age = Number(document.getElementById('pAge').value);
+  const complaint = document.getElementById('pComplaint').value.trim().toUpperCase();
+  const category = document.getElementById('pCategory').value;
+
+  if (!name || Number.isNaN(age) || !complaint || !category) return;
+
+  const isBlack = category === 'Black';
+  const newPatient = {
+    id: generatePatientId(),
+    name,
+    age,
+    complaint,
+    category,
+    status: isBlack ? 'Kategori Khusus' : 'Menunggu',
+    arrival: state.seq,
+    time: formatDateTimeNow()
+  };
+
+  state.patients.push(newPatient);
+  saveState();
+  e.target.reset();
+  renderAll();
+  showToast(isBlack
+    ? `Pasien ${name} dicatat dalam Kategori Black.`
+    : `Pasien ${name} (${newPatient.id}) masuk antrean prioritas.`);
+});
+
+/* ==================== AKSI ADMIN (TERLINDUNGI LOGIN) ==================== */
+function ensureAdmin() {
+  if (!isAdminAuthenticated) {
+    showToast('Akses ditolak. Silakan login sebagai Admin.');
+    switchToUserPortal();
+    openLoginModal();
+    return false;
+  }
+  return true;
+}
+
+function startPatient(id) {
+  if (!ensureAdmin()) return;
+  const p = state.patients.find(x => x.id === id);
+  if (!p || p.status !== 'Menunggu') return;
+  p.status = 'Diproses';
+  saveState();
+  renderAll();
+  showToast(`Pasien ${p.name} (${p.id}) mulai ditangani.`);
+}
+
+function finishPatient(id) {
+  if (!ensureAdmin()) return;
+  const p = state.patients.find(x => x.id === id);
+  if (!p || p.status !== 'Diproses') return;
+  p.status = 'Selesai';
+  saveState();
+  renderAll();
+  showToast(`Pelayanan pasien ${p.name} (${p.id}) selesai.`);
+}
+
+function removePatient(id) {
+  if (!ensureAdmin()) return;
+  const target = state.patients.find(x => x.id === id);
+  if (!target) return;
+  state.patients = state.patients.filter(x => x.id !== id);
+  saveState();
+  renderAll();
+  showToast(`Data pasien ${target.name} dihapus.`);
+}
+
+document.getElementById('btnCallNext').addEventListener('click', () => {
+  if (!ensureAdmin()) return;
+  const next = getWaitingQueueSorted()[0];
+  if (!next) {
+    showToast('Tidak ada pasien yang sedang menunggu di antrean.');
+    return;
+  }
+  next.status = 'Diproses';
+  saveState();
+  renderAll();
+  showToast(`Memanggil prioritas tertinggi: ${next.name} (${next.category}).`);
+});
+
+document.getElementById('btnExportCsv').addEventListener('click', () => {
+  if (!ensureAdmin()) return;
+  if (!state.patients.length) {
+    showToast('Tidak ada data untuk diekspor.');
+    return;
+  }
+  const headers = ['ID', 'Nama', 'Umur', 'Keluhan', 'Kategori', 'Status', 'Waktu'];
+  const rows = getAllSortedForDisplay().map(p => [
+    p.id, p.name, p.age, p.complaint, p.category, p.status, p.time
+  ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','));
+
+  const csvContent = '﻿' + [headers.join(','), ...rows].join('');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Laporan_Triase_IGD_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('File CSV berhasil diunduh.');
+});
+
+document.getElementById('btnPrint').addEventListener('click', () => {
+  if (!ensureAdmin()) return;
+  window.print();
+});
+
+document.getElementById('btnDeleteAll').addEventListener('click', () => {
+  if (!ensureAdmin()) return;
+  if (!state.patients.length) {
+    showToast('Data sudah kosong.');
+    return;
+  }
+  if (!confirm('Hapus seluruh data pasien simulasi? Tindakan ini tidak dapat dibatalkan.')) return;
+  state.patients = [];
+  state.seq = 0;
+  saveState();
+  renderAll();
+  showToast('Semua data pasien berhasil dihapus.');
+});
+
+document.getElementById('changePassForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!ensureAdmin()) return;
+  const newPass = document.getElementById('newPassInput').value.trim();
+  if (newPass.length < 4) {
+    showToast('Kata sandi minimal 4 karakter.');
+    return;
+  }
+  state.adminPass = newPass;
+  saveState();
+  e.target.reset();
+  showToast('Kata sandi admin berhasil diperbarui.');
+});
+
+/* ==================== NAVIGASI PORTAL & LOGIN ==================== */
+function switchToUserPortal() {
+  document.getElementById('userPortalView').style.display = 'block';
+  document.getElementById('adminDashboardView').style.display = 'none';
+  renderAll();
+}
+
+function switchToAdminDashboard() {
+  if (!isAdminAuthenticated) {
+    openLoginModal();
+    return;
+  }
+  document.getElementById('userPortalView').style.display = 'none';
+  document.getElementById('adminDashboardView').style.display = 'block';
+  renderAll();
+}
+
+function openLoginModal() {
+  const modal = document.getElementById('adminLoginModal');
+  const input = document.getElementById('loginPassInput');
+  input.value = '';
+  modal.classList.add('open');
+  setTimeout(() => input.focus(), 50);
+}
+
+function closeLoginModal() {
+  document.getElementById('adminLoginModal').classList.remove('open');
+}
+
+document.getElementById('btnViewUser').addEventListener('click', switchToUserPortal);
+document.getElementById('btnViewAdmin').addEventListener('click', switchToAdminDashboard);
+
+document.getElementById('btnCancelLogin').addEventListener('click', closeLoginModal);
+document.getElementById('adminLoginModal').addEventListener('click', e => {
+  if (e.target.id === 'adminLoginModal') closeLoginModal();
+});
+
+document.getElementById('loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const entered = document.getElementById('loginPassInput').value;
+  if (entered === state.adminPass) {
+    isAdminAuthenticated = true;
+    closeLoginModal();
+    switchToAdminDashboard();
+    showToast('Login Admin berhasil.');
+  } else {
+    showToast('Kata sandi salah! Coba lagi.');
+  }
+});
+
+document.getElementById('btnAdminLogout').addEventListener('click', () => {
+  isAdminAuthenticated = false;
+  switchToUserPortal();
+  showToast('Anda telah logout dari Dashboard Administrator.');
+});
+
+/* Filter Listeners */
+['userSearch', 'userCatFilter', 'adminSearch', 'adminCatFilter', 'adminStatusFilter'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', renderAll);
+});
+
+renderAll();
+</script>
+</body>
+</html>
